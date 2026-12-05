@@ -23,7 +23,7 @@ Four independent lenses review the diff:
 
 Before any lens runs, the pass resolves the base to SHAs (branch names are untrusted shell input), checks for uncommitted work, reads the repo's agent instructions (verify commands, invariants, code limits), and records a test **baseline**.
 
-Mode scales with diff size: **fan-out** over parallel read-only subagents for large diffs (≥ 100 changed code lines or > 2 code files, tests/docs/generated excluded), **inline** for small ones, plus a sequential fallback when no subagent tool exists.
+Mode scales with diff size: **fan-out** over parallel read-only subagents for large diffs (≥ 100 changed code lines or > 2 code files, tests/docs/generated excluded), **inline** for small ones, plus a sequential fallback when no subagent tool exists. A calling process (for example an agent loop's cleanup phase) may set the mode instead; the report says who set it.
 
 Each task gets a model and a context budget **before** it starts:
 
