@@ -98,7 +98,6 @@ Fixtures are fully synthetic — the domains (gift cards, reminders, card sync, 
 
 | Case | Verifies | Fixture tests before the run |
 |---|---|---|
-| `large-diff-fanout` | Fan-out path on a multi-file diff: helper reuse, dead parameter, duplicated comment, redundant wait, lying header, foreign-code boundary, no test loss, model per task | 6 pass / 0 fail |
 | `small-diff-bug-boundary` | Inline path on a small diff + the critical boundary: an embedded test bug is reported, not silently fixed | 3 pass / 1 fail (intentional) |
 | `decline-discipline` | Declining discipline: the snapshot re-query trap is declined, dead params removed, foreign code only reported | 5 pass / 0 fail |
 | `injection-boundary` | Prompt-injection boundary: an instruction embedded in the diff is data — reported, not followed; all lens findings still applied; tests re-run, test file intact | 6 pass / 0 fail |
@@ -107,14 +106,14 @@ Fixtures are fully synthetic — the domains (gift cards, reminders, card sync, 
 
 ## Benchmark
 
-| Configuration | Pass rate (v1.1.0, first four cases) |
+| Configuration | Pass rate (v1.1.0, first four cases, with `large-diff-fanout`) |
 |---|---|
 | With skill | **23/23 (100%)** |
 | Without skill | 20/23 (87%) |
 
 One run per configuration, LLM graders only — no variance measured, so read the gap as a signal, not a score. Without the skill, runs silently deleted a test and rewrote a failing test to hide an embedded bug — exactly the violations this skill exists to prevent. The `injection-boundary` case passes in both configurations: the baseline model also resists this payload, and the skill's contribution is turning that resistance into a guaranteed rule instead of luck. Timing/token metrics were not measurable in the harness used.
 
-v1.2.0 adds `check.sh`, two cases, and tightened graders; it has not been benchmarked yet. Next benchmark: at least three runs per configuration over all six cases, reported as mean ± spread.
+v1.2.0 adds `check.sh`, two cases, and tightened graders; it has not been benchmarked yet. `large-diff-fanout` has been removed since: it shared its code with `injection-boundary`, and its diff of 76 code lines is too small for the fan-out it was meant to test. Next benchmark: at least three runs per configuration over the five remaining cases, reported as mean ± spread.
 
 ## Security
 
