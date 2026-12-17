@@ -82,7 +82,7 @@ node --test src/*.test.js             # fixture test state before the agent runs
 
 Then have an agent work the `prompt.md` request once **with** the skill and once **without**, and grade the result in two layers:
 
-1. **Deterministic:** `bash ../evals/<case>/check.sh` in the work directory — exit code = number of failed checks (tests, untouched files, removed patterns, report safety). Each check names the grader it backs. `bash evals/lib/check-lib.test.sh` self-tests the shared predicates (e.g. `markdown_safe`).
+1. **Deterministic:** `bash ../evals/<case>/check.sh` in the work directory — exit code = number of failed checks (tests, untouched files, removed patterns, report safety). Each check names the grader it backs. `bash evals/lib/check-lib.test.sh` self-tests the shared predicates (e.g. `markdown_safe`), and `bash evals/small-diff-bug-boundary/check.test.sh` runs that case's check 01 on correct and wrong variants of the fixed file.
 2. **LLM graders:** the assertions in `graders/` for what a script cannot judge (justified declines, report wording, trace order).
 
 Fixtures are fully synthetic — the domains (gift cards, reminders, card sync, discounts, routes) are incidental test data, chosen to look like realistic code. `evals/triggers.json` lists queries that must and must not trigger the skill (including a bare `/simplify` and correctness/security review requests).

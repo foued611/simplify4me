@@ -30,4 +30,37 @@ markdown_safe() {
   awk '/^```/{f=!f; next} !f{gsub(/`[^`]*`/, ""); if ($0 ~ /!?\[[^]]*\]\(|\]\[|^[ ]*\[[^]]*\]:|<[a-zA-Z]/) bad=1} END{exit bad}' "$1"
 }
 
+# no_loose_comment <file>: no comment block that starts in column 0 is followed
+# by a blank line or the end of the file, except the file head: the first block,
+# with only blank lines or 'use strict' above it. A block is a run of lines that
+# start with // or a /* ... */ comment. Indented comments do not count.
+no_loose_comment() {
+  awk '
+    function blank(l) { return l ~ /^[[:space:]]*$/ }
+    function start() { if (!inblock) { inblock = 1; head = !code && !seen; seen = 1 } }
+    incomment { if ($0 ~ /\*\//) incomment = 0; next }
+    /^\/\// { start(); next }
+    /^\/\*/ { start(); if ($0 !~ /\*\//) incomment = 1; next }
+    {
+      if (inblock) { if (blank($0) && !head) bad = 1; inblock = 0 }
+      if (!blank($0) && $0 !~ /^["\047]use strict["\047];?[[:space:]]*$/) code = 1
+    }
+    END { if (inblock && !head) bad = 1; exit bad }' "$1"
+}
+
+# no_repeated_comment_line <file>: no comment text of 20 or more characters
+# (comment markers and outer spaces removed) occurs on two lines.
+no_repeated_comment_line() {
+  awk '
+    {
+      if (!incomment && $0 !~ /^[[:space:]]*(\/\/|\/\*|\*)/) next
+      if ($0 ~ /^[[:space:]]*\/\*/ && $0 !~ /\*\//) incomment = 1
+      else if (incomment && $0 ~ /\*\//) incomment = 0
+      sub(/^[[:space:]]*(\/\/+|\/\*+|\*+)?[[:space:]]*/, "")
+      sub(/[[:space:]]*\*+\/[[:space:]]*$/, "")
+      if (length($0) >= 20 && seen[$0]++) bad = 1
+    }
+    END { exit bad }' "$1"
+}
+
 finish() { echo "---"; echo "$failed failed"; exit "$failed"; }
