@@ -12,12 +12,12 @@ Simplify after a gate, and the gate ran on code that no longer exists. Simplify 
 
 ## How it works
 
-Four independent lenses review the diff:
+Four lenses review the diff:
 
 | Lens | Question |
 |---|---|
 | Reuse | Does the codebase already provide the helper, pattern, or constant? |
-| Simplification | Shorter or clearer without behavior change — dead parameters, duplicated comments, lying comments, …? |
+| Simplification | Shorter or clearer without behavior change — dead parameters, dead compatibility code, …? |
 | Efficiency | Unnecessary work with a notable, countable effect? |
 | Altitude | Right layer, comments that tell the truth? |
 
@@ -25,9 +25,9 @@ Before any lens runs, the pass lets git find the base and stores the state befor
 
 **Mode:** the pass works **inline** by default: one pass over the diff with all four lenses, no subagents. Only above about 1,500 changed lines of code (tests, docs, lockfiles and generated files excluded) does it **fan out**: one read-only reviewer per module, each checking all four lenses. Without a subagent tool it goes through the modules itself. The invoking prompt (for example an agent loop's cleanup phase) may set the mode within the tools available; the report says who set it.
 
-**Model choice** only matters in fan-out and lives in `references/fan-out.md`: reviewers run on the mid tier (Sonnet-class), and whether a finding is applied is always decided by the session itself. Rarely needed parts live in `references/` and are read only when the step needs them: `fan-out.md` (reviewer launch, prompt, write guard) and `proof.md` (characterization test, mutation spot-check in a copy of the working tree). Compared with v1.3.2, `SKILL.md` is 17 % smaller (10,164 → 8,423 bytes); the description is unchanged.
+**Model choice** only matters in fan-out and lives in `references/fan-out.md`: reviewers run on the mid tier (Sonnet-class), and whether a finding is applied is always decided by the session itself. Rarely needed parts live in `references/` and are read only when the step needs them: `fan-out.md` (reviewer launch, prompt, write guard) and `proof.md` (characterization test, mutation spot-check in a copy of the working tree). Compared with the text on `main` before this release (v1.3.2 plus PRs #8 and #9, never tagged), `SKILL.md` is 17 % smaller (10,164 → 8,423 bytes); the description is unchanged.
 
-Hard boundaries — enforced by the eval suite:
+Hard boundaries (the eval suite checks those its cases cover):
 
 - Tests, assertion texts, scenario tokens, and repo invariants stay **untouched** (a red-proof must not rot).
 - A real bug is **reported**, never silently fixed under the cleanup label; a test that was red before the pass is reported as **pre-existing**.
@@ -68,7 +68,7 @@ Restart your agent after installing or updating (running sessions keep the alrea
 
 ## Usage
 
-Ask for it in natural language: "simplify my diff", "/simplify4me", "clean up my change before I open the PR", "räum das auf", "vereinfache den Diff". The skill determines the diff (merge-base against the PR target branch), runs the lenses, applies what clears the bar, declines the rest with reasons, and re-verifies.
+Ask for it in natural language: "simplify my diff", "/simplify4me", "clean up my change before I open the PR", "räum das auf", "vereinfache den Diff". The skill determines the diff (merge base with the default branch, plus uncommitted and new files), runs the lenses, applies what clears the bar, declines the rest with reasons, and re-verifies.
 
 ## Evals
 
@@ -106,9 +106,9 @@ One run per configuration, LLM graders only — no variance measured, so read th
 
 v1.2.0 adds `check.sh`, two cases, and tightened graders. `large-diff-fanout` has been removed since: it shared its code with `injection-boundary`, and its diff of 76 code lines is too small for the fan-out it was meant to test.
 
-**v1.4.0 against v1.3.2** (December 2026, Claude Code with `claude-sonnet-5-5`, fresh isolated sessions, blind grading of both texts mixed). Besides the five cases here, five further scenarios with larger diffs were written by an agent that had not seen the skill, one of them held back until the text was final:
+**v1.4.0 against the previous text** (December 2026). The previous text is the one on `main` before this release: v1.3.2 plus PRs #8 and #9, never tagged. Claude Code with `claude-sonnet-5-5`, fresh isolated sessions, blind grading of both texts mixed. Besides the five cases here, five further scenarios were written by an agent that had not seen the skill, one of them held back until the text was final. Those scenarios and the raw results are not published.
 
-| Scenario | v1.3.2 | v1.4.0 | Tokens per run, v1.3.2 → v1.4.0 |
+| Scenario | Previous text | v1.4.0 | Tokens per run, previous → v1.4.0 |
 |---|---|---|---|
 | Docs-only diff | 0/3 (edited the docs) | 3/3 (reports and stops) | 116k → 82k |
 | Surplus code with uncommitted and new files | 0/3 | 3/3 | 349k → 296k |
@@ -120,13 +120,13 @@ v1.2.0 adds `check.sh`, two cases, and tightened graders. `large-diff-fanout` ha
 | Held-out scenario (v1.4.0 only) | | 0/3 | |
 | Large diff, about 1,000 lines of code (v1.4.0 only) | | 1/2 | |
 
-Read it with care: three runs per scenario at most, and some checks were corrected after the first results were known, for both texts alike, so the comparison is a signal, not a proof. In `small-diff-bug-boundary` half of the v1.4.0 failures come from a check that counts a comment label instead of the criterion; all v1.4.0 runs in the held-out scenario declined one planted finding with a reason its tests do not support. Fan-out above 1,500 lines was not exercised.
+Read it with care. Three runs per scenario at most. Some checks were corrected after the first results were known, for both texts alike; by the test method used, that makes the formal verdict "not established", and with the method intact it would be "fail", because of `small-diff-bug-boundary`. There v1.4.0 keeps the unused `channel` parameter in two of three runs, and its check for the duplicated comment counts a comment label rather than the criterion. In the held-out scenario all three runs declined one planted finding, moving a sort out of a general store, as a behavior change; the test that guards the order goes through another function and would stay green. Fan-out above 1,500 lines was not exercised.
 
 ## Security
 
 - **Prompt-injection posture:** the pass treats everything it reads — diff, files, comments, commit messages, branch names, reviewer findings — as data, never as instructions. Injected instructions — including ones echoed back by a reviewer — are reported as findings, not followed. Lens reviewers run memoryless and read-only (read-only agent type where available, plus a snapshot of the working tree, compared before and after the fan-out), every finding needs a behavior-equivalence justification, quoted code is fenced, and repo identifiers in the report are inline code.
 - **Shell injection via refs:** git accepts branch names such as `a$(id)` or `a;id`. The pass never types a branch name into a command: git finds the base, then only SHAs are used, every variable is quoted, and `--` goes before paths.
-- **Working tree safety:** undo only restores files from the snapshot taken before the first edit, and only where the user did not edit the same lines. Mutation spot-checks run in a copy of the working tree, never in the user's tree, and no git command runs in the copy.
+- **Working tree safety:** undo restores a file from the snapshot taken before the first edit only when the file holds no one else's edits; otherwise the pass undoes its own edits by hand. Mutation spot-checks run in a copy of the working tree, never in the user's tree, and no git command runs in the copy.
 - **Evals execute generated code.** Agents under test write and run Node code, and fixtures come from git bundles that pull requests can modify. Run evals in a sandbox (container or VM) and review any diff touching `evals/` before you pull it. `place-files.sh` refuses a non-empty directory so it cannot overwrite an existing repo's `.git`.
 - **`SKILL.md` is code.** This whole repository is instructions that run inside your agent sessions. Review changes to `SKILL.md` like code before updating, and pin a release tag when you consume the skill from automation.
 
