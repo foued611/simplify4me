@@ -6,12 +6,12 @@
   },
   "metadata": {
     "description": "Behavior-preserving diff simplification for coding agents",
-    "version": "1.3.2"
+    "version": "1.4.0"
   },
   "plugins": [
     {
       "name": "simplify4me",
-      "description": "Runs a behavior-preserving simplification pass over a freshly written diff before review and PR — four lenses, fan-out or inline, with hard boundaries (tests untouchable, bugs reported not fixed, foreign code untouched) and re-verification.",
+      "description": "Runs a behavior-preserving simplification pass over a freshly written diff before review and PR — four lenses, inline by default and fan-out only for large diffs, with hard boundaries (tests untouchable, bugs reported not fixed, foreign code untouched) and re-verification.",
       "source": "./",
       "strict": false,
       "skills": ["./"]
